@@ -1,0 +1,86 @@
+import { CSS_CLASS_PRIMARY_BUTTON } from "../constants/index.js";
+import { mostrarToast, obtenerNumeroCanalesFila } from "./index.js";
+import { buildErrorToastMessage, t } from '../i18n.js';
+
+import { 
+    BOTONES_PERSONALIZAR_TRANSMISIONES_POR_FILA,
+    CONTAINER_VISION_CUADRICULA
+} from "../main.js";
+
+function AsignarClaseColumna(transmisionPorModifica, clasesPorAñadir) {
+    if (!transmisionPorModifica || !clasesPorAñadir) return;
+    const clasesAEliminar = ['col-12', 'col-6', 'col-4', 'col-3', 'col-2', 'col-1', 'col', 'vh-100', 'overflow-hidden'];
+    transmisionPorModifica.classList.remove(...clasesAEliminar);
+    transmisionPorModifica.classList.add(...clasesPorAñadir);
+}
+
+export function adjustChannelColumnCount() {
+    try {
+        if (typeof isMobile === 'undefined' || !CONTAINER_VISION_CUADRICULA) return;
+        const transmisionesEnGrid = CONTAINER_VISION_CUADRICULA.querySelectorAll('div[data-canal]');
+        const lsTransmisionesFila = localStorage.getItem('numero-class-columnas-por-fila');
+        const uso100vh = localStorage.getItem('uso-100vh');
+        const claseCienViewHeight = uso100vh === 'activo' ? ['vh-100', 'overflow-hidden'] : [];
+        const containerVision = document.querySelector('#container-vision-cuadricula');
+        if (!containerVision) return;
+        if (uso100vh === 'activo') {
+            containerVision.classList.add('h-100');
+        } else {
+            containerVision.classList.remove('h-100');
+        }        
+        const numCanalesFila = obtenerNumeroCanalesFila();
+        if (!lsTransmisionesFila || isNaN(Number(lsTransmisionesFila))) return;
+        if (!isMobile.any) {
+            if (transmisionesEnGrid.length < numCanalesFila && uso100vh !== 'activo') {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, [`col-${lsTransmisionesFila}`]);
+                }
+            } else if (transmisionesEnGrid.length < numCanalesFila) {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, ['col', ...claseCienViewHeight]);
+                }
+            } else {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, [`col-${lsTransmisionesFila}`]);
+                    if (lsTransmisionesFila === '12' || lsTransmisionesFila === '6') transmisionActiva.classList.add(...claseCienViewHeight);
+                }
+            }
+        } else if (screen.orientation && screen.orientation.type === 'landscape-primary') {
+            if (transmisionesEnGrid.length < numCanalesFila) {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, ['col', ...claseCienViewHeight]);
+                }
+            } else {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, [`col-${lsTransmisionesFila}`]);
+                    if (lsTransmisionesFila === '12' || lsTransmisionesFila === '6') transmisionActiva.classList.add(...claseCienViewHeight);
+                }
+            }
+        } else {
+            if (transmisionesEnGrid.length < numCanalesFila) {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, ['col', ...claseCienViewHeight]);
+                }
+            } else {
+                for (let transmisionActiva of transmisionesEnGrid) {
+                    AsignarClaseColumna(transmisionActiva, [`col-${lsTransmisionesFila}`]);
+                }
+            }
+        }
+    } catch (error) {
+        console.error('Error al ajustar clase "col" para canales activos: ', error);
+        mostrarToast(buildErrorToastMessage(t('errorAdjustChannelsPerRow'), error), 'danger', false);
+        return;
+    }
+}
+
+export function ajustarClaseColTransmisionesPorFila(columnaValue) {
+    const botonDejarActivo = document.querySelector(`#container-botones-personalizar-transmisiones-por-fila button[value='${columnaValue}']`);
+    if (!botonDejarActivo) return;
+    BOTONES_PERSONALIZAR_TRANSMISIONES_POR_FILA.forEach(boton => {
+        boton.classList.replace(CSS_CLASS_PRIMARY_BUTTON, 'btn-light-subtle');
+    });
+    botonDejarActivo.classList.replace('btn-light-subtle', CSS_CLASS_PRIMARY_BUTTON);
+    localStorage.setItem('numero-class-columnas-por-fila', columnaValue);
+    adjustChannelColumnCount();
+}
